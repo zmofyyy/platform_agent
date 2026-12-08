@@ -1,0 +1,81 @@
+[
+  {
+    "id": "github.webhook",
+    "type": "github.webhook",
+    "path": "/hooks/github.webhook",
+    "events": [
+      "issue_comment",
+      "issues"
+    ],
+    "filter": "mention(@codex)",
+    "dedupeTtl": "24h",
+    "enabled": true,
+    "description": "Seeded from the workflow trigger config",
+    "rules": [
+      {
+        "when": "sender in allowlist and mentions_agent",
+        "effect": "accept",
+        "name": "Allowed member mentions the agent"
+      },
+      {
+        "when": "sender in allowlist",
+        "effect": "infer",
+        "name": "Allowed member did not name the agent - inferred candidate"
+      },
+      {
+        "when": "mentions_agent",
+        "effect": "infer",
+        "name": "Outside member mentions the agent - inferred candidate"
+      },
+      {
+        "when": "is_bot",
+        "effect": "ignore",
+        "name": "Bot messages are not admitted"
+      }
+    ],
+    "agentMention": "@codex",
+    "allowedSenders": [
+      "github:team:platform",
+      "github:user:alice"
+    ],
+    "bots": [
+      "github:bot:ci"
+    ],
+    "kind": "webhook"
+  },
+  {
+    "id": "im.slack",
+    "type": "im.slack",
+    "path": "/hooks/im.slack",
+    "events": [],
+    "enabled": true,
+    "rules": [
+      {
+        "when": "sender in allowlist and mentions_agent",
+        "effect": "accept",
+        "name": "Allowed member mentions the agent"
+      },
+      {
+        "when": "mentions_agent",
+        "effect": "infer",
+        "name": "Outside member mentions the agent"
+      }
+    ],
+    "agentMention": "@codex",
+    "allowedSenders": [
+      "slack:team:platform"
+    ],
+    "kind": "im",
+    "provider": "slack",
+    "pollSeconds": 5,
+    "transport": "cli",
+    "command": "C:\\Program Files\\nodejs\\node.exe",
+    "args": "G:\\workspace\\minimax\\workbench\\scripts\\mock-im-cli.ts",
+    "conversationParam": "--conversation",
+    "channels": [
+      "team-eng",
+      "team-ops"
+    ],
+    "listen": "mentions"
+  }
+]

@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Superagent Workbench</title>
+<style>
+:root{
+  --bg:#0a101d; --panel:#0f1727; --panel2:#0c1422; --panel3:#131d31;
+  --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.05);
+  --ink:#e9edf6; --muted:#96a2bd; --dim:#6c7893;
+  --accent:#4a61d8; --accent-soft:rgba(74,97,216,.14);
+  --ok:#34d399; --warn:#f0b429; --err:#f87171; --info:#7f97f5;
+  --sans:"Segoe UI Variable","Segoe UI",system-ui,"PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:"JetBrains Mono","Cascadia Code",Consolas,"Microsoft YaHei",monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.55}
+.wrap{max-width:1400px;margin:0 auto;padding:16px 20px 48px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;
+  border:1px solid var(--line);border-radius:10px;background:var(--panel);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--muted)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(52,211,153,.15)}
+.dot.off{background:var(--warn);box-shadow:0 0 0 3px rgba(240,180,41,.15)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{font-family:var(--mono);font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:3px 9px;white-space:nowrap}
+.chip b{color:var(--muted);font-weight:500}
+input,select,textarea{background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--ink);
+  padding:7px 10px;font-family:var(--sans);font-size:13px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:rgba(74,97,216,.6)}
+#search{min-width:280px}
+.tabbar{display:flex;gap:2px;margin:12px 0 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tab{appearance:none;border:0;background:transparent;color:var(--dim);font-family:var(--sans);font-size:14px;
+  padding:9px 16px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab:hover{color:var(--muted)}
+.tab.active{color:var(--ink);border-bottom-color:var(--accent)}
+.tab .n{font-family:var(--mono);font-size:11px;color:var(--dim);margin-left:6px}
+.tab.active .n{color:var(--accent)}
+.page[hidden]{display:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;min-width:0}
+.card>h3{margin:0 0 12px;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--dim);font-family:var(--mono);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card>h3 .act{display:flex;gap:6px}
+.num{font-family:var(--serif,Georgia,serif);font-size:30px;line-height:1.1;color:var(--ink)}
+.num.warn{color:var(--warn)} .num.err{color:var(--err)} .num.ok{color:var(--ok)}
+.metric{font-size:12.5px;color:var(--muted);margin-top:2px}
+.lbl{font-family:var(--mono);font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
+table{width:100%;border-collapse:collapse;font-size:13px}
+table.narrow{min-width:0}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line2);vertical-align:top}
+th{font-family:var(--mono);font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;font-weight:500}
+tbody tr:last-child td{border-bottom:none}
+tbody tr.click{cursor:pointer}
+tbody tr.click:hover{background:rgba(255,255,255,.03)}
+.mono{font-family:var(--mono);font-size:12px}
+.muted{color:var(--muted)} .dim{color:var(--dim)}
+.tag{display:inline-block;font-family:var(--mono);font-size:10.5px;border:1px solid var(--line);border-radius:999px;
+  padding:2px 8px;color:var(--dim);white-space:nowrap}
+.tag.ok{color:#9ff0d0;border-color:rgba(52,211,153,.35)}
+.tag.warn{color:#ffd88a;border-color:rgba(240,180,41,.35)}
+.tag.err{color:#ffc4c4;border-color:rgba(248,113,113,.35)}
+.tag.acc{color:#c3cdff;border-color:rgba(74,97,216,.5)}
+.tag.info{color:#bcd0ff;border-color:rgba(127,151,245,.4)}
+button{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:7px;
+  padding:5px 11px;font-size:12.5px;cursor:pointer;font-family:var(--sans);white-space:nowrap}
+button:hover{border-color:rgba(255,255,255,.24)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.ok{border-color:rgba(52,211,153,.4);color:#9ff0d0}
+button.no{border-color:rgba(248,113,113,.4);color:#ffc4c4}
+button.link{border:0;background:transparent;color:var(--info);padding:0;font-size:12.5px}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.filters .tab{padding:4px 10px;border:1px solid var(--line);border-radius:999px;font-size:12px;margin:0}
+.filters .tab.active{background:var(--accent-soft);border-color:rgba(74,97,216,.5);color:var(--ink)}
+.empty{color:var(--dim);font-size:13px;padding:10px 0}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:4px 12px;font-size:13px}
+.kv dt{color:var(--dim);font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.kv dd{margin:0;color:var(--muted)}
+.item{border:1px solid var(--line);border-radius:9px;padding:11px 13px;margin-bottom:9px;background:var(--panel2)}
+.item .head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.item .title{font-size:14px;font-weight:600}
+.item .sum{font-size:13px;color:var(--muted);margin:6px 0}
+.item .err{font-size:12.5px;color:#ffc4c4}
+details.ticket{margin-bottom:9px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);overflow:hidden}
+details.ticket>summary{list-style:none;cursor:pointer;padding:10px 13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+details.ticket>summary::-webkit-details-marker{display:none}
+details.ticket[open]>summary{background:rgba(255,255,255,.03);border-bottom:1px solid var(--line2)}
+.details{padding:12px 13px;display:grid;gap:12px;grid-template-columns:1fr 1fr}
+.details .full{grid-column:1/-1}
+.src-card{border:1px solid var(--line);border-radius:10px;padding:13px 15px;background:var(--panel2);margin-bottom:10px}
+.src-card .top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap;background:transparent;border:0;padding:0}
+.src-card .path{font-family:var(--mono);font-size:11.5px;color:var(--dim);margin-top:3px}
+form{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+label{display:block;font-family:var(--mono);font-size:10.5px;color:var(--dim);margin-bottom:3px;text-transform:uppercase;letter-spacing:.06em}
+.wide{grid-column:1/-1}
+.timeline{list-style:none;padding:0;margin:0}
+.timeline li{position:relative;padding:0 0 12px 18px;border-left:1px solid var(--line);margin-left:4px}
+.timeline li:last-child{border-left-color:transparent;padding-bottom:0}
+.timeline li::before{content:"";position:absolute;left:-4px;top:5px;width:7px;height:7px;border-radius:50%;
+  background:var(--accent);box-shadow:0 0 0 3px rgba(74,97,216,.15)}
+.timeline li .when{font-family:var(--mono);font-size:11px;color:var(--dim)}
+.hint{font-size:12.5px;color:var(--dim);margin-top:8px}
+.rules{margin-top:10px;border-top:1px solid var(--line2);padding-top:10px}
+.rule-row{display:grid;grid-template-columns:1fr 108px 1fr auto;gap:6px;margin-bottom:6px}
+.rule-row input,.rule-row select{padding:5px 8px;font-size:12.5px}
+.rule-row button{padding:5px 9px}
+.meta-row{display:grid;grid-template-columns:80px 1fr;gap:8px;align-items:center;margin-top:6px}
+.meta-row label{margin:0}
+@media(max-width:1080px){.grid2,.grid3{grid-template-columns:1fr}.details{grid-template-columns:1fr}#search{min-width:0;width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="dot" id="live-dot"></span>Superagent workbench
+      <span class="chip" id="backend-chip">backend: -</span>
+      <span class="chip" id="policy-chip">policy: -</span>
+    </div>
+    <div class="row">
+      <input id="search" placeholder="Search Trigger / Ticket / title / source">
+      <span class="chip" id="live-tag">live</span>
+    </div>
+  </header>
+
+  <nav class="tabbar" id="tabbar">
+    <button class="tab active" data-tab="overview">Overview</button>
+    <button class="tab" data-tab="source">Source<span class="n" id="n-source"></span></button>
+    <button class="tab" data-tab="trigger">Trigger<span class="n" id="n-trigger"></span></button>
+    <button class="tab" data-tab="eval">Eval<span class="n" id="n-eval"></span></button>
+    <button class="tab" data-tab="execution">Execution<span class="n" id="n-execution"></span></button>
+    <button class="tab" data-tab="settings">Settings</button>
+  </nav>
+
+  <section class="page" data-page="overview">
+    <div class="grid2">
+      <div class="card">
+        <h3>What needs you now <span id="ov-human-count"></span></h3>
+        <div id="ov-human"></div>
+      </div>
+      <div class="card">
+        <h3>System health <span id="ov-health"></span></h3>
+        <div id="ov-health-body"></div>
+      </div>
+    </div>
+    <div class="grid3" style="margin-top:12px">
+      <div class="card"><h3>Last 24 hours</h3><div id="ov-metrics"></div></div>
+      <div class="card"><h3>Executor load</h3><div id="ov-load"></div></div>
+      <div class="card"><h3>One piece of work: from Trigger to Ticket</h3><div id="ov-history"></div></div>
+    </div>
+  </section>
+
+  <section class="page" data-page="source" hidden>
+    <div class="grid2">
+      <div>
+        <div class="card">
+          <h3>Event source <span id="src-count"></span></h3>
+          <div id="src-list"></div>
+        </div>
+        <div class="card" style="margin-top:12px">
+          <h3>Delivery test</h3>
+          <form id="inject">
+            <div><label>Event source</label><select name="source"></select></div>
+            <div><label>Event type</label><input name="eventType" value="issue_comment"></div>
+            <div><label>sender</label><input name="sender" value="github:team:platform"></div>
+            <div><label>repo</label><input name="repo" value="acme/payments"></div>
+            <div><label>labels</label><input name="labels" value="bug"></div>
+            <div class="wide"><label>title</label><input name="title" value="checkout returns 502 under load"></div>
+            <div class="wide"><label>body</label><textarea name="body" rows="2">@codex please locate and fix</textarea></div>
+            <div class="row wide"><button class="primary" type="submit">Deliver event</button><span class="tag" id="inject-msg"></span></div>
+          </form>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Add / edit event source</h3>
+        <form id="src-add">
+          <div><label>type</label><input name="type" value="im.slack"></div>
+          <div><label>kind</label><select name="kind"><option value="webhook">webhook (push)</option><option value="im">im (pull)</option></select></div>
+          <div><label>path (webhook)</label><input name="path" value="/hooks/slack.event"></div>
+          <div><label>provider (im)</label><input name="provider" value="slack"></div>
+          <div><label>transport (im)</label><select name="transport"><option value="cli">cli</option><option value="http">http</option></select></div>
+          <div><label>command (im)</label><input name="command" value="node"></div>
+          <div><label>args (im)</label><input name="args" value="scripts/mock-im-cli.ts"></div>
+          <div><label>poll seconds</label><input name="pollSeconds" value="30"></div>
+          <div><label>listen (im)</label><select name="listen"><option value="all">all messages</option><option value="mentions">mentions only</option></select></div>
+          <div><label>channels (im)</label><input name="channels" value=""></div>
+          <div><label>url (im http)</label><input name="url" value=""></div>
+          <div><label>token env (im http)</label><input name="tokenEnv" placeholder="SLACK_BOT_TOKEN"></div>
+          <div><label>conversation param</label><input name="conversationParam" value="conversation"></div>
+          <div><label>events (comma separated, empty = all)</label><input name="events" value=""></div>
+          <div><label>filter</label><input name="filter" value="mention(@codex)"></div>
+          <div><label>Dedupe window</label><input name="dedupeTtl" value="24h"></div>
+          <div><label>State</label><select name="enabled"><option value="1">Enabled</option><option value="0">Disabled</option></select></div>
+          <div class="row wide">
+            <button class="primary" type="submit" id="src-submit">Add event source</button>
+            <button type="button" id="src-cancel" style="display:none">Cancel edit</button>
+            <button type="button" id="src-resync">Resync from workflow</button>
+            <span class="tag" id="src-msg"></span>
+          </div>
+        </form>
+        <h3 style="margin-top:18px">Dropped messages</h3>
+        <div id="src-dropped"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page" data-page="trigger" hidden>
+    <div class="card">
+      <h3>Event stream <span id="tr-count"></span></h3>
+      <div class="filters" id="tr-filters">
+        <button class="tab active" data-filter="all">All</button>
+        <button class="tab" data-filter="recent">New in 24h</button>
+        <button class="tab" data-filter="accept">Accepted</button>
+        <button class="tab" data-filter="filtered">Filtered</button>
+      </div>
+      <table><thead><tr><th>Time</th><th>Source</th><th>Actor</th><th>Type</th><th>Decision</th><th>Reason</th></tr></thead>
+      <tbody id="tr-body"></tbody></table>
+    </div>
+  </section>
+
+  <section class="page" data-page="eval" hidden>
+    <div class="card">
+      <h3>Decisions <span id="ev-count"></span></h3>
+      <p class="hint">Eval judges every event once: accept (inside the allowlist, work may start), filtered (dropped by a rule), stop (explicitly refused). Strength says how strong the request is: explicit request / inferred candidate / not admitted.</p>
+      <table><thead><tr><th>Time</th><th>Decision</th><th>Strength</th><th>Matched rule</th><th>Reason</th><th>Ticket</th></tr></thead>
+      <tbody id="ev-body"></tbody></table>
+    </div>
+  </section>
+
+  <section class="page" data-page="execution" hidden>
+    <div class="card">
+      <h3>Ticket <span id="tk-count"></span></h3>
+      <div class="filters" id="tk-filters">
+        <button class="tab active" data-filter="all">All</button>
+        <button class="tab" data-filter="human">Needs you</button>
+        <button class="tab" data-filter="working">Working</button>
+        <button class="tab" data-filter="waiting">Waiting</button>
+        <button class="tab" data-filter="ended">Ended</button>
+      </div>
+      <div id="tk-list"></div>
+    </div>
+  </section>
+
+  <section class="page" data-page="settings" hidden>
+    <div class="grid2">
+      <div class="card">
+        <h3>Eval policy <span>policy</span></h3>
+        <div id="set-policy"></div>
+      </div>
+      <div class="card">
+        <h3>Execution & budget <span>execution</span></h3>
+        <div id="set-exec"></div>
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:12px">
+      <div class="card">
+        <h3>Delivery channels <span>delivery</span></h3>
+        <div id="set-delivery"></div>
+      </div>
+      <div class="card">
+        <h3>Agents & steps <span>agents & steps</span></h3>
+        <div id="set-roles"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="/ui/rules.js"></script>
+<script>
+var state = null;
+var live = false;
+var tab = 'overview';
+var trFilter = 'all';
+var tkFilter = 'all';
+var editingSource = null;
+var query = '';
+var openTickets = {};
+
+function esc(s) {
+  return String(s === null || s === undefined ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function when(iso) { return String(iso || '').slice(5, 19).replace('T', ' '); }
+function stageTag(stage, label) {
+  var cls = 'info';
+  if (stage === 'awaiting-review') cls = 'warn';
+  else if (stage === 'blocked') cls = 'err';
+  else if (stage === 'ended') cls = '';
+  else if (stage === 'working') cls = 'acc';
+  return '<span class="tag ' + cls + '">' + esc(label || stage) + '</span>';
+}
+function outcomeTag(o) {
+  if (o === 'accept') return '<span class="tag ok">accept</span>';
+  if (o === 'filtered') return '<span class="tag warn">filtered</span>';
+  return '<span class="tag err">stop</span>';
+}
+function strengthTag(s) {
+  if (s === 'explicit') return '<span class="tag ok">explicit</span>';
+  if (s === 'inferred') return '<span class="tag warn">inferred</span>';
+  return '<span class="tag">not_admitted</span>';
+}
+function matches(text) {
+  if (!query) return true;
+  return String(text || '').toLowerCase().indexOf(query.toLowerCase()) >= 0;
+}
+
+async function load() {
+  try {
+    var res = await fetch('/api/state', { cache: 'no-store' });
+    if (!res.ok) throw new Error('bad');
+    state = await res.json();
+    window.__wbState = state;
+    live = true;
+  } catch (e) {
+    live = false;
+  }
+  render();
+}
+
+function render() {
+  document.getElementById('live-dot').className = live ? 'dot' : 'dot off';
+  document.getElementById('live-tag').textContent = live ? 'live' : 'offline';
+  if (!state) return;
+  document.getElementById('backend-chip').textContent = 'backend: ' + (state.backend || '-');
+  var p = state.policy || {};
+  document.getElementById('policy-chip').textContent = 'policy: ' + (p.mode || '-') + ' · ' + (p.approvalPolicy || '-');
+  document.getElementById('n-source').textContent = (state.sources || []).length;
+  document.getElementById('n-trigger').textContent = (state.triggers || []).length;
+  document.getElementById('n-eval').textContent = (state.decisions || []).length;
+  document.getElementById('n-execution').textContent = (state.tickets || []).length;
+  renderOverview();
+  renderSources();
+  renderTriggers();
+  renderEval();
+  renderExecution();
+  renderSettings();
+}
+
+function renderOverview() {
+  var tickets = state.tickets || [];
+  var needing = tickets.filter(function (t) { return t.needsHuman; });
+  document.getElementById('ov-human-count').textContent = needing.length ? needing.length + ' tickets' : '';
+  document.getElementById('ov-human').innerHTML = needing.length ? needing.map(function (t) {
+    return '<div class="item"><div class="head"><span class="title">' + esc(t.title) + '</span>' + stageTag(t.stage, t.stageLabel) + '</div>' +
+      '<div class="sum mono">' + esc(t.source) + ' · ' + esc(t.actor) + ' · ' + esc(when(t.at)) + '</div>' +
+      (t.attention ? '<div class="err">' + esc(t.attention) + '</div>' : '') +
+      '<div class="row" style="margin-top:8px"><button class="link" data-goto="' + esc(t.id) + '">Open →</button></div></div>';
+  }).join('') : '<div class="empty">Nothing needs you right now. The workbench keeps running quietly.</div>';
+
+  var m = state.metrics || { last24h: {}, load: [] };
+  var problems = [];
+  (state.sources || []).forEach(function (s) {
+    if (!s.enabled) problems.push('Event source ' + s.id + ' is disabled');
+  });
+  var filtered24 = (m.last24h || {}).filtered || 0;
+  if (filtered24) problems.push('rules dropped ' + filtered24 + ' events in the last 24h');
+  var failed = tickets.filter(function (t) { return t.stage === 'blocked'; }).length;
+  if (failed) problems.push(failed + ' tickets are blocked or failed');
+  document.getElementById('ov-health').textContent = problems.length ? problems.length + ' need attention' : 'Healthy';
+  document.getElementById('ov-health-body').innerHTML = problems.length
+    ? problems.map(function (p) { return '<div class="item"><div class="sum" style="margin:0">' + esc(p) + '</div></div>'; }).join('')
+    : '<div class="empty">No problems. Sources are online, decisions and execution look healthy.</div>';
+
+  var lm = m.last24h || {};
+  document.getElementById('ov-metrics').innerHTML =
+    '<div class="row" style="gap:18px"><div><div class="num">' + (lm.triggers || 0) + '</div><div class="metric">Triggered</div></div>' +
+    '<div><div class="num ok">' + (lm.accepted || 0) + '</div><div class="metric">Accepted</div></div>' +
+    '<div><div class="num warn">' + (lm.filtered || 0) + '</div><div class="metric">Filtered</div></div>' +
+    '<div><div class="num">' + (lm.tickets || 0) + '</div><div class="metric">Tickets (24h)</div></div></div>';
+
+  var load = m.load || [];
+  document.getElementById('ov-load').innerHTML = load.length
+    ? load.map(function (l) { return '<div class="row" style="justify-content:space-between"><span class="mono">' + esc(l.repo) + '</span><span class="tag acc">' + l.running + ' running</span></div>'; }).join('')
+    : '<div class="empty">No tickets are running.</div>';
+
+  var trig = (state.triggers || []).slice(-4).reverse();
+  var decisions = state.decisions || [];
+  document.getElementById('ov-history').innerHTML = trig.length
+    ? '<ul class="timeline">' + trig.map(function (t) {
+        var d = decisions.filter(function (x) { return x.triggerId === t.id; })[0];
+        return '<li><div class="when">' + esc(when(t.at)) + ' · ' + esc(t.source) + '</div>' +
+          '<div>' + esc(t.title) + ' ' + outcomeTag(t.outcome) +
+          (d ? ' ' + strengthTag(d.strength) : '') + '</div></li>';
+      }).join('') + '</ul>'
+    : '<div class="empty">No triggers yet.</div>';
+}
+
+function syncEventType() {
+  var sel = document.querySelector('#inject select[name=source]');
+  var input = document.querySelector('#inject input[name=eventType]');
+  if (!sel || !input) return;
+  var opt = sel.options[sel.selectedIndex];
+  if (!opt) return;
+  var allowed = (opt.getAttribute('data-events') || '').split(',').filter(Boolean);
+  if (allowed.length && allowed.indexOf(input.value) < 0) input.value = allowed[0];
+}
+
+function renderSources() {
+  var active = document.activeElement;
+  if (active && active.closest && active.closest('#src-list')) return;
+  var list = state.sources || [];
+  document.getElementById('src-count').textContent = list.length + (list.length === 1 ? ' source' : ' sources');
+  document.getElementById('src-list').innerHTML = list.length ? list.map(function (s) {
+    var c = ((state.metrics || {}).sourceCounts || []).filter(function (x) { return x.id === s.type; })[0] || { received: 0, filtered: 0 };
+    var isIm = s.kind === 'im';
+    var detail = isIm
+      ? 'IM · ' + esc(s.provider || s.type) + ' · poll every ' + esc(s.pollSeconds || 30) + 's · ' + esc(s.transport || 'cli') +
+        (s.channels && s.channels.length ? ' · conversations: ' + esc(s.channels.join(', ')) : '') +
+        ' · listens: ' + esc(s.listen || 'all')
+      : esc(s.path);
+    var scope = isIm
+      ? 'receives: ' + esc(s.listen === 'mentions' ? 'mentions only' : 'all messages')
+      : 'Receives: ' + esc((s.events || []).join(', ') || 'all events') + (s.filter ? ' · filter ' + esc(s.filter) : '');
+    return '<div class="src-card"><div class="top"><div><div class="mono" style="font-size:13px">' + esc(s.id) + '</div>' +
+      '<div class="path">' + detail + '</div>' +
+      '<div class="path">' + scope + '</div></div>' +
+      '<div class="row">' +
+      '<span class="tag ' + (s.enabled ? 'ok' : 'err') + '">' + (s.enabled ? 'Listening' : 'Disabled') + '</span>' +
+      '<span class="tag">24h received ' + c.received + '</span>' +
+      (c.filtered ? '<span class="tag warn">dropped ' + c.filtered + '</span>' : '') +
+      '<button data-toggle="' + esc(s.id) + '">' + (s.enabled ? 'Disable' : 'Enable') + '</button>' +
+      '<button data-edit="' + esc(s.id) + '">Edit</button>' +
+      '<button class="no" data-del="' + esc(s.id) + '">Delete</button></div></div>' + window.WBRules.renderRules(s);
+  }).join('') : '<div class="empty">No event sources yet. You can seed them from the workflow trigger config.</div>';
+
+  var dropped = (state.triggers || []).filter(function (t) { return t.outcome !== 'accept'; });
+  document.getElementById('src-dropped').innerHTML = dropped.length
+    ? dropped.slice(-8).reverse().map(function (t) {
+        return '<div class="item"><div class="head"><span class="mono" style="font-size:12px">' + esc(t.source) + ' · ' + esc(t.actor) + '</span>' + outcomeTag(t.outcome) + '</div>' +
+          '<div class="sum" style="margin:4px 0 0">' + esc(t.reason) + '</div></div>';
+      }).join('')
+    : '<div class="empty">No dropped messages.</div>';
+
+  var sel = document.querySelector('#inject select[name=source]');
+  var current = sel.value;
+  sel.innerHTML = list.length
+    ? list.map(function (s) { return '<option value="' + esc(s.path) + '" data-type="' + esc(s.type) + '" data-events="' + esc((s.events || []).join(',')) + '">' + esc(s.id) + ' · ' + esc(s.type) + (s.enabled ? '' : '（Disabled）') + '</option>'; }).join('')
+    : '<option value="/hooks/github.webhook" data-type="github.webhook">github.webhook</option>';
+  if (current) sel.value = current;
+  syncEventType();
+}
+
+function renderTriggers() {
+  var all = state.triggers || [];
+  var cutoff = Date.now() - 24 * 3600 * 1000;
+  var rows = all.filter(function (t) {
+    if (query && !matches(t.title) && !matches(t.actor) && !matches(t.source) && !matches(t.id)) return false;
+    if (trFilter === 'recent') return Date.parse(t.at) >= cutoff;
+    if (trFilter === 'accept') return t.outcome === 'accept';
+    if (trFilter === 'filtered') return t.outcome !== 'accept';
+    return true;
+  });
+  document.getElementById('tr-count').textContent = rows.length + ' / ' + all.length;
+  document.getElementById('tr-body').innerHTML = rows.length ? rows.slice().reverse().map(function (t) {
+    return '<tr><td class="mono">' + esc(when(t.at)) + '</td><td class="mono">' + esc(t.source) + '</td>' +
+      '<td class="mono">' + esc(t.actor) + '</td><td class="mono">' + esc(t.type) + '</td>' +
+      '<td>' + outcomeTag(t.outcome) + '</td><td class="muted">' + esc(t.reason) + '</td></tr>';
+  }).join('') : '<tr><td class="empty" colspan="6">No matching events</td></tr>';
+}
+
+function renderEval() {
+  var rows = (state.decisions || []).filter(function (d) {
+    return !query || matches(d.reason) || matches(d.matchedRule) || matches(d.triggerId);
+  });
+  document.getElementById('ev-count').textContent = rows.length;
+  document.getElementById('ev-body').innerHTML = rows.length ? rows.slice().reverse().map(function (d) {
+    return '<tr><td class="mono">' + esc(when(d.at)) + '</td><td>' + outcomeTag(d.outcome) + '</td>' +
+      '<td>' + strengthTag(d.strength) + '</td><td class="mono">' + esc(d.matchedRule) + '</td>' +
+      '<td class="muted">' + esc(d.reason) + '</td>' +
+      '<td class="mono">' + (d.ticketId ? '<button class="link" data-goto="' + esc(d.ticketId) + '">' + esc(d.ticketId) + '</button>' : '-') + '</td></tr>';
+  }).join('') : '<tr><td class="empty" colspan="6">No decisions yet</td></tr>';
+}
+
+function renderExecution() {
+  var all = state.tickets || [];
+  var rows = all.filter(function (t) {
+    if (query && !matches(t.title) && !matches(t.actor) && !matches(t.source) && !matches(t.id)) return false;
+    if (tkFilter === 'human') return t.needsHuman;
+    if (tkFilter === 'working') return t.stage === 'working';
+    if (tkFilter === 'waiting') return t.stage === 'waiting' || t.stage === 'queued';
+    if (tkFilter === 'ended') return t.stage === 'ended';
+    return true;
+  });
+  document.getElementById('tk-count').textContent = 'All ' + all.length + ' \u00b7 showing ' + rows.length + ' tickets';
+  document.getElementById('tk-list').innerHTML = rows.length ? rows.slice().reverse().map(function (t) {
+    var inboxItem = (state.inbox || []).filter(function (i) { return i.id === (t.deliveries[0] || {}).inboxItemId; })[0];
+    var actions = '';
+    if (inboxItem && inboxItem.status === 'pending') {
+      actions = '<button class="ok" data-approve="' + esc(inboxItem.id) + '">Approve</button> <button class="no" data-reject="' + esc(inboxItem.id) + '">Reject</button>';
+    }
+    var assigns = t.assignments.map(function (a) {
+      var cls = a.status === 'completed' ? 'ok' : (a.status === 'inProgress' ? 'acc' : 'err');
+      return '<span class="tag ' + cls + '">' + esc(a.role) + '·' + esc(a.status) + '</span>';
+    }).join(' ');
+    return '<details class="ticket" id="' + esc(t.id) + '"' + (openTickets[t.id] ? ' open' : '') + '><summary>' +
+      '<span class="title">' + esc(t.title) + '</span>' + stageTag(t.stage, t.stageLabel) +
+      '<span class="mono dim">' + esc(t.source) + ' · ' + esc(t.actor) + ' · ' + esc(when(t.at)) + '</span>' +
+      '<span style="flex:1"></span>' + assigns + '</summary>' +
+      '<div class="details">' +
+      '<div><div class="lbl">Mandate</div><dl class="kv">' +
+      '<dt>Strength</dt><dd>' + strengthTag(t.mandate.strength) + '</dd>' +
+      '<dt>Scope</dt><dd class="mono">' + esc(t.mandate.scope) + ' · ' + esc(t.mandate.approvalPolicy) + '</dd>' +
+      '<dt>Sender</dt><dd class="mono">' + esc(t.mandate.sender) + '</dd>' +
+      '<dt>Matched rule</dt><dd class="mono">' + esc(t.mandate.matchedRule) + '</dd>' +
+      '<dt>Policy version</dt><dd class="mono">' + esc(t.mandate.policyVersion) + '</dd></dl></div>' +
+      '<div><div class="lbl">Assignments</div>' +
+      (t.assignments.length ? t.assignments.map(function (a) {
+        return '<div class="mono" style="font-size:11.5px;margin-bottom:6px">' + esc(a.role) + ' · ' + esc(a.status) +
+          '<br><span class="dim">thread ' + esc(a.threadId) + ' · turn ' + esc(a.turnId) + '  · approval ' + a.approvals + '</span>' +
+          (a.error ? '<br><span style="color:#ffc4c4">' + esc(a.error) + '</span>' : '') +
+          (a.output ? '<br><span class="muted">' + esc(a.output.slice(0, 220)) + '</span>' : '') + '</div>';
+      }).join('') : '<div class="empty">No assignments yet</div>') + '</div>' +
+      '<div class="full"><div class="lbl">Delivery & review</div>' +
+      (t.deliveries.length ? t.deliveries.map(function (d) {
+        return '<div class="mono" style="font-size:11.5px">' + esc(d.target) + ' · ' + esc(d.status) +
+          (d.inboxItemId ? ' · ' + esc(d.inboxItemId) : '') + '</div>';
+      }).join('') : '<div class="empty">No delivery yet</div>') +
+      (actions ? '<div class="row" style="margin-top:8px">' + actions + '</div>' : '') +
+      '<div class="dim mono" style="font-size:11px;margin-top:6px">Subscribed thread: ' + esc(t.conversationKey) + '</div></div>' +
+      '</div></details>';
+  }).join('') : '<div class="empty">No matching tickets</div>';
+}
+
+function renderSettings() {
+  var p = state.policy || {};
+  document.getElementById('set-policy').innerHTML = '<dl class="kv">' +
+    '<dt>Mode</dt><dd>' + esc(p.mode || '-') + '</dd>' +
+    '<dt>Approval policy</dt><dd class="mono">' + esc(p.approvalPolicy || '-') + '</dd>' +
+    '<dt>Reviewer</dt><dd class="mono">' + esc(p.approvalsReviewer || '-') + '</dd>' +
+    '<dt>Sandbox</dt><dd class="mono">' + esc(p.sandbox ? p.sandbox.type : '-') + '</dd>' +
+    '<dt>Allowed senders</dt><dd class="mono">' + esc((p.sender && p.sender.allow || []).join(', ') || '-') + '</dd>' +
+    '<dt>Unknown sender</dt><dd class="mono">' + esc(p.sender ? p.sender.unknown : '-') + '</dd></dl>';
+  document.getElementById('set-exec').innerHTML = '<dl class="kv">' +
+    '<dt>Max turns</dt><dd class="mono">' + esc(p.budget ? p.budget.maxTurns : '-') + '</dd>' +
+    '<dt>Timeout (min)</dt><dd class="mono">' + esc(p.budget ? p.budget.maxMinutes : '-') + '</dd>' +
+    '<dt>Max concurrency</dt><dd class="mono">' + esc(p.concurrency ? p.concurrency.maxRunning : '-') + '</dd>' +
+    '<dt>Per repo</dt><dd class="mono">' + esc(p.concurrency ? p.concurrency.perRepo : '-') + '</dd>' +
+    '<dt>Event source</dt><dd><button class="link" data-tab-jump="source">Manage sources →</button></dd></dl>';
+  document.getElementById('set-delivery').innerHTML = (state.delivery || []).length
+    ? (state.delivery || []).map(function (d) {
+        return '<div class="mono" style="font-size:12.5px;margin-bottom:5px">' + esc(d.type) +
+          (d.channel ? ' · ' + esc(d.channel) : '') +
+          ' <span class="tag ' + (d.requireHumanReview ? 'warn' : '') + '">' + (d.requireHumanReview ? 'needs review' : 'auto') + '</span></div>';
+      }).join('')
+    : '<div class="empty">No delivery channels configured</div>';
+  var roles = state.roles || [];
+  document.getElementById('set-roles').innerHTML = roles.length
+    ? roles.map(function (r) { return '<div class="mono" style="font-size:12.5px;margin-bottom:5px">' + esc(r.role) + '<br><span class="muted">' + esc(r.instructions) + '</span></div>'; }).join('')
+    : '<div class="empty">No agents</div>';
+}
+
+/* ---------- interactions ---------- */
+document.getElementById('tabbar').addEventListener('click', function (ev) {
+  var b = ev.target.closest('.tab');
+  if (!b) return;
+  switchTab(b.dataset.tab);
+});
+function switchTab(name) {
+  tab = name;
+  document.querySelectorAll('#tabbar .tab').forEach(function (t) { t.classList.toggle('active', t.dataset.tab === name); });
+  document.querySelectorAll('.page').forEach(function (p) { p.hidden = p.dataset.page !== name; });
+}
+document.querySelectorAll('[data-tab-jump]').forEach(function (b) {
+  b.addEventListener('click', function () { switchTab(b.dataset.tabJump); });
+});
+document.getElementById('n-execution');
+document.addEventListener('click', function (ev) {
+  var goto = ev.target.getAttribute && ev.target.getAttribute('data-goto');
+  if (goto) {
+    openTickets[goto] = true;
+    switchTab('execution');
+    render();
+    setTimeout(function () {
+      var el = document.getElementById(goto);
+      if (el) { el.open = true; el.scrollIntoView({ block: 'center' }); }
+    }, 60);
+    return;
+  }
+  var approve = ev.target.getAttribute && ev.target.getAttribute('data-approve');
+  var reject = ev.target.getAttribute && ev.target.getAttribute('data-reject');
+  if (approve || reject) {
+    fetch('/inbox/' + (approve || reject) + '/review', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ decision: approve ? 'approved' : 'rejected', note: 'workbench action' })
+    }).then(load);
+    return;
+  }
+  var toggle = ev.target.getAttribute && ev.target.getAttribute('data-toggle');
+  if (toggle) {
+    var src = (state.sources || []).filter(function (s) { return s.id === toggle; })[0];
+    fetch('/api/sources/' + encodeURIComponent(toggle), {
+      method: 'PATCH', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ enabled: !(src && src.enabled) })
+    }).then(load);
+    return;
+  }
+  var edit = ev.target.getAttribute && ev.target.getAttribute('data-edit');
+  if (edit) {
+    var s = (state.sources || []).filter(function (x) { return x.id === edit; })[0];
+    if (s) {
+      editingSource = s.id;
+      var form = document.getElementById('src-add');
+      form.type.value = s.type || '';
+      form.path.value = s.path || '';
+      form.events.value = (s.events || []).join(',');
+      form.filter.value = s.filter || '';
+      form.dedupeTtl.value = s.dedupeTtl || '';
+      form.enabled.value = s.enabled ? '1' : '0';
+      form.kind.value = s.kind === 'im' ? 'im' : 'webhook';
+      form.provider.value = s.provider || '';
+      form.transport.value = s.transport || 'cli';
+      form.command.value = s.command || '';
+      form.args.value = s.args || '';
+      form.url.value = s.url || '';
+      form.pollSeconds.value = s.pollSeconds || 30;
+      form.listen.value = s.listen || 'all';
+      form.channels.value = (s.channels || []).join(', ');
+      form.tokenEnv.value = s.tokenEnv || '';
+      form.conversationParam.value = s.conversationParam || 'conversation';
+      document.getElementById('src-submit').textContent = 'Save changes';
+      document.getElementById('src-cancel').style.display = '';
+      document.getElementById('src-msg').textContent = 'Editing: ' + s.id;
+      switchTab('source');
+    }
+    return;
+  }
+  var del = ev.target.getAttribute && ev.target.getAttribute('data-del');
+  if (del) {
+    fetch('/api/sources/' + encodeURIComponent(del), { method: 'DELETE' }).then(load);
+  }
+});
+document.getElementById('src-cancel').addEventListener('click', function () { resetSourceForm(); });
+function resetSourceForm() {
+  editingSource = null;
+  document.getElementById('src-add').reset();
+  document.getElementById('src-submit').textContent = 'Add event source';
+  document.getElementById('src-cancel').style.display = 'none';
+}
+document.getElementById('src-resync').addEventListener('click', function () {
+  fetch('/api/sources/resync', { method: 'POST' }).then(function () {
+    if (window.WBRules) window.WBRules.resetDrafts();
+    load();
+  });
+});
+document.getElementById('src-add').addEventListener('submit', async function (ev) {
+  ev.preventDefault();
+  var form = new FormData(ev.target);
+  var msg = document.getElementById('src-msg');
+  var payload = {
+    type: form.get('type'),
+    kind: form.get('kind') || 'webhook',
+    path: form.get('path') || undefined,
+    events: String(form.get('events') || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean),
+    filter: form.get('filter') || undefined,
+    dedupeTtl: form.get('dedupeTtl') || undefined,
+    enabled: form.get('enabled') === '1',
+    provider: form.get('provider') || undefined,
+    transport: form.get('transport') || undefined,
+    command: form.get('command') || undefined,
+    args: form.get('args') || undefined,
+    url: form.get('url') || undefined,
+    tokenEnv: form.get('tokenEnv') || undefined,
+    conversationParam: form.get('conversationParam') || undefined,
+    pollSeconds: Number(form.get('pollSeconds')) || undefined,
+    listen: form.get('listen') || undefined,
+    channels: String(form.get('channels') || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean)
+  };
+  var res = editingSource
+    ? await fetch('/api/sources/' + encodeURIComponent(editingSource), { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) })
+    : await fetch('/api/sources', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+  var data = await res.json();
+  msg.textContent = res.ok ? (editingSource ? ('Updated: ' + data.id) : ('Added: ' + data.id)) : ('Failed: ' + (data.error || res.status));
+  if (res.ok) resetSourceForm();
+  load();
+});
+document.getElementById('inject').addEventListener('submit', async function (ev) {
+  ev.preventDefault();
+  var form = new FormData(ev.target);
+  var msg = document.getElementById('inject-msg');
+  var now = 'ui-' + Date.now();
+  var payload = {
+    type: form.get('eventType') || 'issue_comment', sender: form.get('sender'), repo: form.get('repo'),
+    title: form.get('title'), body: form.get('body'),
+    labels: String(form.get('labels') || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean),
+    paths: [], conversationId: now, id: now
+  };
+  try {
+    var res = await fetch(form.get('source'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+    var data = await res.json();
+    msg.textContent = 'Delivered: ' + (data.status || res.status);
+  } catch (e) {
+    msg.textContent = 'Offline: the service is not running';
+  }
+  load();
+});
+document.getElementById('tr-filters').addEventListener('click', function (ev) {
+  var b = ev.target.closest('.tab');
+  if (!b) return;
+  trFilter = b.dataset.filter;
+  document.querySelectorAll('#tr-filters .tab').forEach(function (t) { t.classList.toggle('active', t === b); });
+  renderTriggers();
+});
+document.getElementById('tk-filters').addEventListener('click', function (ev) {
+  var b = ev.target.closest('.tab');
+  if (!b) return;
+  tkFilter = b.dataset.filter;
+  document.querySelectorAll('#tk-filters .tab').forEach(function (t) { t.classList.toggle('active', t === b); });
+  renderExecution();
+});
+document.addEventListener('toggle', function (ev) {
+  var el = ev.target;
+  if (el && el.tagName === 'DETAILS' && el.id) {
+    if (el.open) openTickets[el.id] = true; else delete openTickets[el.id];
+  }
+}, true);
+document.getElementById('search').addEventListener('input', function (ev) {
+  query = ev.target.value.trim();
+  render();
+});
+
+load();
+setInterval(load, 1500);
+window.WBRefresh = load;
+if (window.WBRules) window.WBRules.bind();
+</script>
+</body>
+</html>

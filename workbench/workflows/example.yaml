@@ -1,0 +1,98 @@
+id: issue-triage-fix
+name: Issue mention → fix draft
+enabled: true
+
+# 01 SOURCE
+trigger:
+  sources:
+    - type: github.webhook
+      events: [issue_comment, issues]
+      filter: "mention(@codex)"
+      dedupe:
+        key: "issue.number + comment.id"
+        ttl: 24h
+      agentMention: "@codex"
+      allowedSenders:
+        - "github:team:platform"
+        - "github:user:alice"
+      bots:
+        - "github:bot:ci"
+      # 授权规则：自上而下，第一条命中即决定
+      rules:
+        - when: "sender in allowlist and mentions_agent"
+          effect: accept
+          name: "Allowed member mentions the agent"
+        - when: "sender in allowlist"
+          effect: infer
+          name: "Allowed member did not name the agent - inferred candidate"
+        - when: "mentions_agent"
+          effect: infer
+          name: "Outside member mentions the agent - inferred candidate"
+        - when: "is_bot"
+          effect: ignore
+          name: "Bot messages are not admitted"
+
+# 02 POLICY
+policy:
+  sender:
+    allow:
+      - "github:team:platform"
+      - "github:user:alice"
+    unknown: hold_for_approval
+  mode: authorized
+  approvalPolicy: onRequest
+  approvalsReviewer: user
+  sandbox:
+    type: workspaceWrite
+    writableRoots: ["."]
+    networkAccess: false
+  budget:
+    maxTurns: 12
+    maxTokens: 400000
+    maxMinutes: 20
+  concurrency:
+    maxRunning: 2
+    perRepo: 1
+
+# 角色库
+agents:
+  - role: planner
+    model: ""
+    effort: high
+    instructions: "You are the planner: read-only analysis, produce a structured plan, never modify files."
+  - role: implementer
+    effort: medium
+    instructions: "You are the implementer: make the smallest change the plan asks for and add tests."
+  - role: reviewer
+    instructions: "You are the reviewer: review the change independently and report only blocking issues."
+
+# 任务分配
+routing:
+  rules:
+    - when: "labels contains 'bug' && paths match 'src/**'"
+      assign: [planner, implementer, reviewer]
+    - when: "labels contains 'docs'"
+      assign: [implementer]
+  default: [planner]
+  threadPolicy: persistent_per_conversation
+
+# 03 EXECUTION -> 04 DELIVERY
+steps:
+  - id: plan
+    agent: planner
+  - id: implement
+    agent: implementer
+    needs: [plan]
+  - id: review
+    agent: reviewer
+    needs: [implement]
+    via: review/start
+
+# M1 交付范围：只做工作台内复核，外部回写尚未接入
+delivery:
+  - type: workbench.inbox
+    requireHumanReview: true
+  # 外部通道形态（M1 之前不启用；声明它只会记为 skipped）
+  # - type: github.comment
+  #   channel: "acme/payments#42"
+  #   requireHumanReview: true

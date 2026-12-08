@@ -1,0 +1,24 @@
+[workbench] listening on http://127.0.0.1:8787/hooks/<source> · health check http://127.0.0.1:8787/healthz · inbox http://127.0.0.1:8787/inbox
+[workbench] app-server backend: mock (C:\Program Files\nodejs\node.exe G:\workspace\minimax\workbench\scripts\mock-codex.ts)
+[workbench] repo=team-eng app-server pid=8756 cmd=C:\Program Files\nodejs\node.exe
+[workbench] approval item/commandExecution/requestApproval · tier=authorized → accept
+[workbench] pulled im.slack -> authorized
+  [source   ] Event arrived: im.slack/message from slack:team:platform
+  [source   ] Trigger matched: Matched event source im.slack
+  [policy   ] Decision: authorized · Rule matched: Allowed member mentions the agent
+  [execution] planner uses thread mock-thread-1 (new)
+  [execution] Approval item/commandExecution/requestApproval -> accept
+  [execution] planner turn mock-turn-1 completed
+  [delivery ] Delivered to the workbench inbox inbox-mxbsb8u8-l9jf, waiting for human review
+  [delivery ] Delivery finished: workbench.inbox
+[workbench] repo=team-ops app-server pid=19288 cmd=C:\Program Files\nodejs\node.exe
+[workbench] approval item/commandExecution/requestApproval · tier=authorized → accept
+[workbench] pulled im.slack -> authorized
+  [source   ] Event arrived: im.slack/message from slack:team:platform
+  [source   ] Trigger matched: Matched event source im.slack
+  [policy   ] Decision: authorized · Rule matched: Allowed member mentions the agent
+  [execution] planner uses thread mock-thread-1 (new)
+  [execution] Approval item/commandExecution/requestApproval -> accept
+  [execution] planner turn mock-turn-1 completed
+  [delivery ] Delivered to the workbench inbox inbox-mxbsb8ym-4amk, waiting for human review
+  [delivery ] Delivery finished: workbench.inbox

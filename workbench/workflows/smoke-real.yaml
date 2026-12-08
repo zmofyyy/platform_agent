@@ -1,0 +1,36 @@
+id: smoke-real
+name: Real codex smoke (short timeout)
+enabled: true
+trigger:
+  sources:
+    - type: github.webhook
+      events: [issue_comment]
+      filter: "mention(@codex)"
+policy:
+  sender:
+    allow: ["github:team:platform"]
+    unknown: hold_for_approval
+  mode: authorized
+  approvalPolicy: onRequest
+  approvalsReviewer: user
+  sandbox:
+    type: readOnly
+    networkAccess: false
+  budget:
+    maxTurns: 2
+    maxMinutes: 1
+  concurrency:
+    maxRunning: 1
+agents:
+  - role: implementer
+    effort: low
+    instructions: "You are the implementer: read-only analysis, answer with one sentence."
+routing:
+  default: [implementer]
+  threadPolicy: persistent_per_conversation
+steps:
+  - id: work
+    agent: implementer
+delivery:
+  - type: workbench.inbox
+    requireHumanReview: true

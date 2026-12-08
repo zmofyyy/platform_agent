@@ -1,0 +1,19 @@
+{
+  "name": "codex-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Codex multi-agent workbench: event-driven orchestration over codex app-server",
+  "scripts": {
+    "demo": "node scripts/demo.ts",
+    "start": "node scripts/workbench.ts",
+    "start:mock": "node scripts/start-mock.ts",
+    "start:real": "node scripts/start-real.ts",
+    "test": "node --test --test-force-exit --test-timeout=20000 test/*.test.ts",
+    "check:codex": "node scripts/codex-check.ts",
+    "gen:types": "codex app-server generate-ts --out src/appserver/generated"
+  },
+  "dependencies": {
+    "yaml": "^2.6.1"
+  }
+}
